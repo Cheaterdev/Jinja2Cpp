@@ -1,4 +1,5 @@
 #include "filters.h"
+#include "string_algorithms.h"
 #include "testers.h"
 #include "value_visitors.h"
 #include "value_helpers.h"
@@ -7,11 +8,6 @@
 #include <numeric>
 #include <regex>
 #include <sstream>
-
-#include <boost/algorithm/string/trim_all.hpp>
-#include <boost/algorithm/string/replace.hpp>
-
-namespace ba = boost::algorithm;
 
 namespace jinja2
 {
@@ -187,15 +183,15 @@ InternalValue StringConverter::Filter(const InternalValue& baseVal, RenderContex
 {
     TargetString result;
 
-    auto isAlpha = ba::is_alpha();
-    auto isAlNum = ba::is_alnum();
+    auto isAlpha = strings::IsAlpha();
+    auto isAlNum = strings::IsAlnum();
 
     switch (m_mode)
     {
     case TrimMode:
         result = ApplyStringConverter(baseVal, [](auto strView) -> TargetString {
             auto str = sv_to_string(strView);
-            ba::trim_all(str);
+            strings::TrimAll(str);
             return TargetString(str);
         });
         break;
@@ -252,11 +248,11 @@ InternalValue StringConverter::Filter(const InternalValue& baseVal, RenderContex
             auto count = ConvertToInt(this->GetArgumentValue("count", context));
             auto str = sv_to_string(srcStr);
             if (count == 0)
-                ba::replace_all(str, oldStr, newStr);
+                strings::ReplaceAll(str, oldStr, newStr);
             else
             {
                 for (int64_t n = 0; n < count; ++ n)
-                    ba::replace_first(str, oldStr, newStr);
+                    strings::ReplaceFirst(str, oldStr, newStr);
             }
             return str;
         });
@@ -298,7 +294,7 @@ InternalValue StringConverter::Filter(const InternalValue& baseVal, RenderContex
                 for (; p != str.begin() && isAlNum(*p); -- p);
             }
             str.erase(p, str.end());
-            ba::trim_right(str);
+            strings::TrimRight(str);
             str += end.value_or(emptyStr);
 
             return TargetString(std::move(str));
@@ -354,7 +350,7 @@ InternalValue StringConverter::Filter(const InternalValue& baseVal, RenderContex
             using CharT = typename StringT::value_type;
             static const std::basic_regex<CharT> STRIPTAGS_RE(UNIVERSAL_STR("(<!--.*?-->|<[^>]*>)").GetValueStr<CharT>());
             str = std::regex_replace(str, STRIPTAGS_RE, UNIVERSAL_STR("").GetValueStr<CharT>());
-            ba::trim_all(str);
+            strings::TrimAll(str);
             static const StringT html_entities [] {
                 UNIVERSAL_STR("&amp;").GetValueStr<CharT>(), UNIVERSAL_STR("&").GetValueStr<CharT>(),
                 UNIVERSAL_STR("&apos;").GetValueStr<CharT>(), UNIVERSAL_STR("\'").GetValueStr<CharT>(),
@@ -366,7 +362,7 @@ InternalValue StringConverter::Filter(const InternalValue& baseVal, RenderContex
             };
             for (auto it = std::begin(html_entities), end = std::end(html_entities); it < end; it += 2)
             {
-                ba::replace_all(str, *it, *(it + 1));
+                strings::ReplaceAll(str, *it, *(it + 1));
             }
             return str;
         });

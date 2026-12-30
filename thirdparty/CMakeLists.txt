@@ -43,13 +43,16 @@ function(imported_target_alias ALIAS)
     target_link_libraries(${ALIAS} INTERFACE ${__ALIAS_ALIAS})
 endfunction()
 
+set(JINJA2CPP_NONSTD_TARGETS expected-lite variant-lite optional-lite string-view-lite)
+set(JINJA2CPP_FMT_TARGET fmt)
 include (./thirdparty/thirdparty-${JINJA2CPP_DEPS_MODE}.cmake)
 
 if(JINJA2CPP_BUILD_TESTS)
     find_package(GTest QUIET)
 
-    if(gtest_FOUND)
-        imported_target_alias(gtest ALIAS gtest::gtest)
+    if(GTest_FOUND)
+        imported_target_alias(gtest ALIAS GTest::gtest)
+        imported_target_alias(gtest_main ALIAS GTest::gtest_main)
     else()
         message(STATUS "gtest not found, building own one")
         if(MSVC)
@@ -70,15 +73,14 @@ endif()
 
 if (NOT DEFINED JINJA2_PRIVATE_LIBS_INT)
     set(JINJA2CPP_PRIVATE_LIBS ${JINJA2CPP_PRIVATE_LIBS}
-        Boost::variant Boost::filesystem Boost::algorithm Boost::lexical_cast Boost::json
-        Boost::regex Boost::numeric_conversion fmt RapidJson)
+        ${JINJA2CPP_FMT_TARGET} RapidJson)
 else ()
     set (JINJA2CPP_PRIVATE_LIBS ${JINJA2_PRIVATE_LIBS_INT})
 endif ()
 
 if (NOT DEFINED JINJA2_PUBLIC_LIBS_INT)
     set (JINJA2CPP_PUBLIC_LIBS ${JINJA2CPP_PUBLIC_LIBS}
-        expected-lite variant-lite optional-lite string-view-lite)
+        ${JINJA2CPP_NONSTD_TARGETS})
 else ()
     set (JINJA2CPP_PUBLIC_LIBS ${JINJA2_PUBLIC_LIBS_INT})
 endif ()

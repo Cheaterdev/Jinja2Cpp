@@ -4,15 +4,15 @@
 #include "expression_evaluator.h"
 #include "helpers.h"
 #include "jinja2cpp/value.h"
+#include "string_algorithms.h"
 
-#include <boost/algorithm/string/predicate.hpp>
-#include <boost/optional.hpp>
 #include <fmt/format.h>
 #include <fmt/xchar.h>
 
 #include <iostream>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <utility>
 #include <typeinfo>
 
@@ -179,8 +179,6 @@ struct ValueRendererBase
     void operator()(const UserCallable&) const {}
     void operator()(const std::shared_ptr<IRendererBase>) const {}
     template<typename T>
-    void operator()(const boost::recursive_wrapper<T>&) const {}
-    template<typename T>
     void operator()(const RecWrapper<T>&) const {}
 
     auto GetOs() const { return std::back_inserter(*m_os); }
@@ -216,7 +214,7 @@ inline void ValueRendererBase<wchar_t>::operator()(double val) const
 
 struct InputValueConvertor
 {
-    using result_t = boost::optional<InternalValue>;
+    using result_t = std::optional<InternalValue>;
 
     InputValueConvertor(bool byValue, bool allowStringRef)
         : m_byValue(byValue)
@@ -742,16 +740,16 @@ struct BinaryMathOperation : BaseVisitor<>
             break;
         }
         case jinja2::BinaryExpression::LogicalEq:
-            result = m_compType == BinaryExpression::CaseSensitive ? left == right : boost::iequals(left, right);
+            result = m_compType == BinaryExpression::CaseSensitive ? left == right : strings::IEquals(left, right);
             break;
         case jinja2::BinaryExpression::LogicalNe:
-            result = m_compType == BinaryExpression::CaseSensitive ? left != right : !boost::iequals(left, right);
+            result = m_compType == BinaryExpression::CaseSensitive ? left != right : !strings::IEquals(left, right);
             break;
         case jinja2::BinaryExpression::LogicalGt:
-            result = m_compType == BinaryExpression::CaseSensitive ? left > right : boost::lexicographical_compare(right, left, boost::algorithm::is_iless());
+            result = m_compType == BinaryExpression::CaseSensitive ? left > right : strings::ILess(right, left);
             break;
         case jinja2::BinaryExpression::LogicalLt:
-            result = m_compType == BinaryExpression::CaseSensitive ? left < right : boost::lexicographical_compare(left, right, boost::algorithm::is_iless());
+            result = m_compType == BinaryExpression::CaseSensitive ? left < right : strings::ILess(left, right);
             break;
         case jinja2::BinaryExpression::LogicalGe:
             if (m_compType == BinaryExpression::CaseSensitive)
@@ -760,7 +758,7 @@ struct BinaryMathOperation : BaseVisitor<>
             }
             else
             {
-                result = boost::iequals(left, right) ? true : boost::lexicographical_compare(right, left, boost::algorithm::is_iless());
+                result = strings::IEquals(left, right) ? true : strings::ILess(right, left);
             }
             break;
         case jinja2::BinaryExpression::LogicalLe:
@@ -770,7 +768,7 @@ struct BinaryMathOperation : BaseVisitor<>
             }
             else
             {
-                result = boost::iequals(left, right) ? true : boost::lexicographical_compare(left, right, boost::algorithm::is_iless());
+                result = strings::IEquals(left, right) ? true : strings::ILess(left, right);
             }
             break;
         default:

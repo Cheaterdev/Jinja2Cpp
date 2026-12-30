@@ -114,17 +114,7 @@ Currently, Jinja2C++ supports the limited number of Jinja2 features. By the way,
 Full information about Jinja2 specification support and compatibility table can be found here: [https://jinja2cpp.github.io/docs/j2_compatibility.html](https://jinja2cpp.github.io/docs/j2_compatibility.html).
 
 ## Supported compilers
-Compilation of Jinja2C++ tested on the following compilers (with C++14 and C++17 enabled features):
--  Linux gcc 5.5 - 9.0
--  Linux clang 5.0 - 9
--  MacOS X-Code 9
--  MacOS X-Code 10
--  MacOS X-Code 11 (C++14 in default build, C++17 with externally-provided boost)
--  Microsoft Visual Studio 2015 - 2019 x86, x64
--  MinGW gcc compiler 7.3
--  MinGW gcc compiler 8.1
-
-**Note:** Support of gcc version >= 9.x or clang version >= 8.0 depends on the version of the Boost library provided.
+Jinja2C++ needs C++17 with `<filesystem>`: Microsoft Visual Studio 2019 or newer, gcc 9 or newer, clang 9 or newer.
 
 ### Build status
 
@@ -137,12 +127,12 @@ Compilation of Jinja2C++ tested on the following compilers (with C++14 and C++17
 
 ## Build and install
 Jinja2C++ has several external dependencies:
--  `boost` library (at least version 1.65)
 -  `nonstd::expected-lite` [https://github.com/martinmoene/expected-lite](https://github.com/martinmoene/expected-lite)
 -  `nonstd::variant-lite` [https://github.com/martinmoene/variant-lite](https://github.com/martinmoene/variant-lite)
 -  `nonstd::optional-lite` [https://github.com/martinmoene/optional-lite](https://github.com/martinmoene/optional-lite)
 -  `nonstd::string-view-lite` [https://github.com/martinmoene/string-view-lite](https://github.com/martinmoene/string-view-lite)
 -  `fmtlib::fmt` [https://github.com/fmtlib/fmt](https://github.com/fmtlib/fmt)
+-  `RapidJSON` [https://github.com/Tencent/rapidjson](https://github.com/Tencent/rapidjson)
 
 Examples of build scripts and different build configurations could be found here: [https://github.com/jinja2cpp/examples-build](https://github.com/jinja2cpp/examples-build)
 
@@ -192,7 +182,7 @@ project(Jinja2CppSampleConan CXX)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_BINARY_DIR})
 list(APPEND CMAKE_PREFIX_PATH ${CMAKE_BINARY_DIR})
 
-add_definitions("-std=c++14")
+add_definitions("-std=c++17")
 
 if(NOT EXISTS "${CMAKE_BINARY_DIR}/conan.cmake")
   message(STATUS "Downloading conan.cmake from https://github.com/conan-io/cmake-conan")
@@ -219,7 +209,7 @@ add_executable (${TARGET_NAME} main.cpp)
 
 target_link_libraries (${TARGET_NAME} ${CONAN_LIBS})
 set_target_properties (${TARGET_NAME} PROPERTIES
-            CXX_STANDARD 14
+            CXX_STANDARD 17
             CXX_STANDARD_REQUIRED ON)
 
 ```
@@ -232,13 +222,12 @@ You can define (via -D command-line CMake option) the following build flags:
 -  **JINJA2CPP_STRICT_WARNINGS** (default TRUE) - Enable strict mode compile-warnings(-Wall -Werror, etc).
 -  **JINJA2CPP_MSVC_RUNTIME_TYPE** (default /MD) - MSVC runtime type to link with (if you use Microsoft Visual Studio compiler).
 -  **JINJA2CPP_DEPS_MODE** (default "internal") - modes for dependency handling. Following values possible:
-    -  `internal` In this mode Jinja2C++ build script uses dependencies (include `boost`) shipped as subprojects. Nothing needs to be provided externally.
-    -  `external-boost` In this mode Jinja2C++ build script uses only `boost` as an externally-provided dependency. All other dependencies are taken from subprojects.
-    -  `external` In this mode all dependencies should be provided externally. Paths to `boost`, `nonstd-*` libs, etc. should be specified via standard CMake variables (like `CMAKE_PREFIX_PATH` or libname_DIR)
+    -  `internal` In this mode Jinja2C++ build script uses dependencies shipped as subprojects. Nothing needs to be provided externally.
+    -  `external` In this mode all dependencies should be provided externally. Paths to `nonstd-*` libs, `fmt`, etc. should be specified via standard CMake variables (like `CMAKE_PREFIX_PATH` or libname_DIR)
     -  `conan-build` Special mode for building Jinja2C++ via conan recipe.
 
 
-### Build with C++17 standard enabled
+### Standard library types
 Jinja2C++ tries to use standard versions of `std::variant`, `std::string_view` and `std::optional` if possible.
 
 ## Acknowledgments

@@ -4,7 +4,6 @@
 #include "template_impl.h"
 #include "value_visitors.h"
 
-#include <boost/core/null_deleter.hpp>
 
 #include <string>
 
@@ -314,7 +313,7 @@ void ParentBlockStatement::Render(OutStream& os, RenderContext& values)
     }
 
     auto& scope = innerContext.EnterScope();
-    scope["$$__super_block"] = RendererPtr(this, boost::null_deleter());
+    scope["$$__super_block"] = RendererPtr(this, [](IRendererBase*) {});
     scope["super"] =
       Callable(Callable::SpecialFunc, [this](const CallParams&, OutStream& stream, RenderContext& context) { m_mainBody->Render(stream, context); });
     if (!m_isScoped)
@@ -350,7 +349,7 @@ public:
     {
         auto& scope = values.GetCurrentScope();
         InternalValueList parentTemplates;
-        parentTemplates.push_back(InternalValue(RendererPtr(this, boost::null_deleter())));
+        parentTemplates.push_back(InternalValue(RendererPtr(this, [](IRendererBase*) {})));
         bool isFound = false;
         auto p = values.FindValue("$$__parent_template", isFound);
         if (isFound)

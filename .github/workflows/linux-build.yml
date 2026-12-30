@@ -27,7 +27,7 @@ jobs:
       max-parallel: 8
       matrix:
         compiler: [g++-9, g++-10, g++-11, clang++-12, clang++-13, clang++-14]
-        base-flags: ["", -DJINJA2CPP_CXX_STANDARD=17]
+        base-flags: ["", -DJINJA2CPP_CXX_STANDARD=20]
         build-config: [Release, Debug]
         build-shared: [TRUE, FALSE]
 

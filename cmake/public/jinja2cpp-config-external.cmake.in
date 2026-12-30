@@ -1,0 +1,15 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(expected-lite CONFIG)
+find_dependency(variant-lite CONFIG)
+find_dependency(optional-lite CONFIG)
+find_dependency(string-view-lite CONFIG)
+find_dependency(fmt CONFIG)
+# <jinja2cpp/binding/rapid_json.h> includes RapidJSON.
+find_dependency(RapidJSON CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/jinja2cpp-cfg.cmake")
+
+set_property(TARGET jinja2cpp APPEND PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${RapidJSON_INCLUDE_DIRS})

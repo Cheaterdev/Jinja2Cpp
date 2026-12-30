@@ -220,7 +220,7 @@ InternalValue DictSort::Filter(const InternalValue& baseVal, RenderContext& cont
         else
         {
             comparator = [](const KeyValuePair& left, const KeyValuePair& right) {
-                return boost::lexicographical_compare(left.key, right.key, boost::algorithm::is_iless());
+                return strings::ILess(left.key, right.key);
             };
         }
     }
@@ -978,7 +978,7 @@ struct ValueConverterImpl : visitors::BaseVisitor<>
                 break;
             }
             case ValueConverter::ToStringMode:
-                result = InternalValue(val);
+                result = InternalValue(TargetString(val));
                 break;
             case ValueConverter::ToListMode:
                 result = ListAdapter::CreateAdapter(val.size(), [str = val](size_t idx) { return InternalValue(TargetString(str.substr(idx, 1))); });

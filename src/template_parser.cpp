@@ -1,6 +1,5 @@
 #include "template_parser.h"
 #include "renderer.h"
-#include <boost/cast.hpp>
 
 namespace jinja2
 {
@@ -368,7 +367,7 @@ StatementsParser::ParseResult StatementsParser::ParseEndSet(LexScanner&
     if (info.type != StatementInfo::SetStatement)
         return MakeParseError(ErrorCode::UnexpectedStatement, stmtTok);
 
-    auto &renderer = *boost::polymorphic_downcast<SetBlockStatement*>(
+    auto &renderer = *static_cast<SetBlockStatement*>(
         info.renderer.get());
     renderer.SetBody(info.compositions[0]);
 
@@ -961,7 +960,7 @@ StatementsParser::ParseResult StatementsParser::ParseEndFilter(LexScanner&, Stat
     }
 
     statementsInfo.pop_back();
-    auto &renderer = *boost::polymorphic_downcast<FilterStatement*>(info.renderer.get());
+    auto &renderer = *static_cast<FilterStatement*>(info.renderer.get());
     renderer.SetBody(info.compositions[0]);
 
     statementsInfo.back().currentComposition->AddRenderer(info.renderer);

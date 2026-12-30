@@ -16,13 +16,7 @@ endif()
 set(JINJA2CPP_SANITIZERS address+undefined memory)
 set(JINJA2CPP_WITH_SANITIZERS none CACHE STRING "Build with sanitizer")
 set_property(CACHE JINJA2CPP_WITH_SANITIZERS PROPERTY STRINGS ${JINJA2CPP_SANITIZERS})
-set(JINJA2CPP_SUPPORTED_REGEX std boost)
-set(JINJA2CPP_USE_REGEX boost CACHE STRING "Use regex parser in lexer, boost works faster on most platforms")
-set_property(CACHE JINJA2CPP_USE_REGEX PROPERTY STRINGS ${JINJA2CPP_SUPPORTED_REGEX})
-set(JINJA2CPP_WITH_JSON_BINDINGS boost nlohmann rapid all none)
-set(JINJA2CPP_WITH_JSON_BINDINGS boost CACHE STRING "Build with json support(boost|rapid)")
-set_property(CACHE JINJA2CPP_WITH_JSON_BINDINGS PROPERTY STRINGS ${JINJA2CPP_WITH_JSON_BINDINGS})
-set (JINJA2CPP_DEPS_MODE "internal" CACHE STRING "Jinja2Cpp dependency management mode (internal | external | external-boost | conan-build). See documentation for details. 'interal' is default.")
+set (JINJA2CPP_DEPS_MODE "internal" CACHE STRING "Jinja2Cpp dependency management mode (internal | external | conan-build). See documentation for details. 'interal' is default.")
 option(JINJA2CPP_BUILD_TESTS "Build Jinja2Cpp unit tests" ${JINJA2CPP_IS_MAIN_PROJECT})
 option(JINJA2CPP_STRICT_WARNINGS "Enable additional warnings and treat them as errors" ON)
 option(JINJA2CPP_BUILD_SHARED "Build shared linkage version of Jinja2Cpp" OFF)
@@ -44,7 +38,7 @@ if (NOT JINJA2CPP_DEPS_MODE)
 endif ()
 
 if (JINJA2CPP_IS_MAIN_PROJECT OR NOT CMAKE_CXX_STANDARD)
-    set(JINJA2CPP_CXX_STANDARD 14 CACHE STRING "Jinja2Cpp C++ standard to build with. C++14 is default")
+    set(JINJA2CPP_CXX_STANDARD 17 CACHE STRING "Jinja2Cpp C++ standard to build with. C++17 is default")
     set(CMAKE_CXX_STANDARD ${JINJA2CPP_CXX_STANDARD})
 endif ()
 
@@ -52,8 +46,8 @@ if (NOT JINJA2CPP_CXX_STANDARD)
     set (JINJA2CPP_CXX_STANDARD ${CMAKE_CXX_STANDARD})
 endif ()
 
-if (JINJA2CPP_CXX_STANDARD LESS 14)
-    message(FATAL_ERROR "Jinja2Cpp is required C++14 or greater standard set. Currently selected standard: ${JINJA2CPP_CXX_STANDARD}")
+if (JINJA2CPP_CXX_STANDARD LESS 17)
+    message(FATAL_ERROR "Jinja2Cpp is required C++17 or greater standard set. Currently selected standard: ${JINJA2CPP_CXX_STANDARD}")
 else ()
     message(STATUS "Jinja2Cpp C++ standard: ${JINJA2CPP_CXX_STANDARD}")
 endif ()
@@ -101,7 +95,6 @@ else ()
     if (CMAKE_CXX_COMPILER_ID MATCHES "GNU")
         add_definitions(-D_CRT_SECURE_NO_WARNINGS)
     endif ()
-    add_definitions(-DBOOST_ALL_NO_LIB)
     set(MSVC_CXX_FLAGS ${MSVC_CXX_FLAGS} /wd4503 /bigobj)
 
     if (CMAKE_BUILD_TYPE MATCHES "Debug" AND JINJA2CPP_MSVC_RUNTIME_TYPE)
@@ -117,15 +110,12 @@ else ()
             set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${MSVC_RUNTIME_RELEASE}")
             set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} ${MSVC_RUNTIME_RELEASE}")
             set(CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO "/PROFILE")
-            set(Boost_USE_DEBUG_RUNTIME OFF)
         elseif (CMAKE_BUILD_TYPE MATCHES "Debug")
             set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${JINJA2CPP_MSVC_RUNTIME_TYPE}")
-            set(Boost_USE_DEBUG_RUNTIME ON)
         else ()
             set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${JINJA2CPP_MSVC_RUNTIME_TYPE}")
             set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} ${JINJA2CPP_MSVC_RUNTIME_TYPE}")
             set(CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO "/PROFILE")
-            set(Boost_USE_DEBUG_RUNTIME OFF)
         endif ()
         message(STATUS "Selected MSVC runtime type for Jinja2C++ library: '${JINJA2CPP_MSVC_RUNTIME_TYPE}'")
     endif ()
@@ -215,21 +205,7 @@ elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
     target_compile_options(${LIB_TARGET_NAME} PRIVATE ${MSVC_CXX_FLAGS})
 endif ()
 
-if ("${JINJA2CPP_USE_REGEX}" STREQUAL "boost")
-    set(_regex_define "-DJINJA2CPP_USE_REGEX_BOOST")
-endif()
-if ("${JINJA2CPP_WITH_JSON_BINDINGS}" STREQUAL "boost")
-    set(_bindings_define "-DJINJA2CPP_WITH_JSON_BINDINGS_BOOST")
-elseif("${JINJA2CPP_WITH_JSON_BINDINGS}" STREQUAL "rapid")
-    set(_bindings_define "-DJINJA2CPP_WITH_JSON_BINDINGS_RAPID")
-endif()
-target_compile_definitions(${LIB_TARGET_NAME}
-    PUBLIC
-        -DBOOST_SYSTEM_NO_DEPRECATED
-        -DBOOST_ERROR_CODE_HEADER_ONLY
-        ${_regex_define}
-        ${_bindings_define}
-)
+target_compile_features(${LIB_TARGET_NAME} PUBLIC cxx_std_17)
 
 if (JINJA2CPP_BUILD_SHARED)
     target_compile_definitions(${LIB_TARGET_NAME} PRIVATE -DJINJA2CPP_BUILD_AS_SHARED PUBLIC -DJINJA2CPP_LINK_AS_SHARED)
@@ -251,6 +227,9 @@ if (JINJA2CPP_BUILD_TESTS)
     enable_testing()
 
     CollectSources(TestSources TestHeaders ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/test)
+    if (NOT TARGET nlohmann_json::nlohmann_json)
+        find_package(nlohmann_json CONFIG REQUIRED)
+    endif ()
     add_executable(jinja2cpp_tests ${TestSources} ${TestHeaders})
     target_link_libraries(jinja2cpp_tests gtest gtest_main
         nlohmann_json::nlohmann_json ${LIB_TARGET_NAME} ${EXTRA_TEST_LIBS} ${JINJA2CPP_PRIVATE_LIBS})
@@ -312,7 +291,7 @@ if(JINJA2CPP_INSTALL)
             InstallTargets
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}/static
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         FILE_SET HEADERS
     )
 
@@ -320,7 +299,7 @@ if(JINJA2CPP_INSTALL)
         FILES
             ${CMAKE_BINARY_DIR}/jinja2cpp.pc
         DESTINATION
-            ${CMAKE_INSTALL_DATAROOTDIR}/pkgconfig
+            ${CMAKE_INSTALL_LIBDIR}/pkgconfig
     )
 
     install(
@@ -332,25 +311,33 @@ if(JINJA2CPP_INSTALL)
             ${JINJA2CPP_INSTALL_CONFIG_DIR}
     )
 
-    configure_package_config_file(
-        cmake/public/jinja2cpp-config.cmake.in
-        ${JINJA2CPP_TMP_CONFIG_PATH}/jinja2cpp-config.cmake
-        INSTALL_DESTINATION ${JINJA2CPP_TMP_CONFIG_PATH}
-        NO_CHECK_REQUIRED_COMPONENTS_MACRO
-    )
+    # 'external' deps all come from installed packages, so the exported targets file is complete
+    # and the config only has to find those packages. The other modes patch up a hand-written one.
+    if (JINJA2CPP_DEPS_MODE STREQUAL "external")
+        set (_jinja2cpp_config_template cmake/public/jinja2cpp-config-external.cmake.in)
+    else ()
+        set (_jinja2cpp_config_template cmake/public/jinja2cpp-config.cmake.in)
+        configure_package_config_file(
+            cmake/public/jinja2cpp-config-deps-${JINJA2CPP_DEPS_MODE}.cmake.in
+            ${JINJA2CPP_TMP_CONFIG_PATH}/jinja2cpp-config-deps.cmake
+            INSTALL_DESTINATION ${JINJA2CPP_TMP_CONFIG_PATH}
+            NO_CHECK_REQUIRED_COMPONENTS_MACRO
+        )
+        install(
+            FILES ${CMAKE_CURRENT_BINARY_DIR}/${JINJA2CPP_TMP_CONFIG_PATH}/${LIB_TARGET_NAME}-config-deps.cmake
+            DESTINATION ${JINJA2CPP_INSTALL_CONFIG_DIR}
+        )
+    endif ()
 
     configure_package_config_file(
-        cmake/public/jinja2cpp-config-deps-${JINJA2CPP_DEPS_MODE}.cmake.in
-        ${JINJA2CPP_TMP_CONFIG_PATH}/jinja2cpp-config-deps.cmake
-        INSTALL_DESTINATION ${JINJA2CPP_TMP_CONFIG_PATH}
+        ${_jinja2cpp_config_template}
+        ${JINJA2CPP_TMP_CONFIG_PATH}/jinja2cpp-config.cmake
+        INSTALL_DESTINATION ${JINJA2CPP_INSTALL_CONFIG_DIR}
         NO_CHECK_REQUIRED_COMPONENTS_MACRO
     )
 
     install(
-        FILES
-            ${CMAKE_CURRENT_BINARY_DIR}/${JINJA2CPP_TMP_CONFIG_PATH}/${LIB_TARGET_NAME}-config.cmake
-            ${CMAKE_CURRENT_BINARY_DIR}/${JINJA2CPP_TMP_CONFIG_PATH}/${LIB_TARGET_NAME}-config-deps.cmake
-        DESTINATION
-            ${JINJA2CPP_INSTALL_CONFIG_DIR}
+        FILES ${CMAKE_CURRENT_BINARY_DIR}/${JINJA2CPP_TMP_CONFIG_PATH}/${LIB_TARGET_NAME}-config.cmake
+        DESTINATION ${JINJA2CPP_INSTALL_CONFIG_DIR}
     )
 endif()

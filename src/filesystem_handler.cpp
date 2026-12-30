@@ -1,9 +1,7 @@
 #include <jinja2cpp/filesystem_handler.h>
 #include <jinja2cpp/string_helpers.h>
 
-#include <boost/filesystem/path.hpp>
-#include <boost/filesystem/operations.hpp>
-
+#include <filesystem>
 #include <sstream>
 #include <fstream>
 
@@ -11,6 +9,26 @@ namespace jinja2
 {
 
 using TargetFileStream = nonstd::variant<CharFileStreamPtr*, WCharFileStreamPtr*>;
+
+namespace
+{
+// relative_path() keeps a name with a leading separator under the root folder; without it
+// operator/ would replace the root with that name.
+std::filesystem::path JoinPath(const std::string& root, const std::string& name)
+{
+    return std::filesystem::path(root) / std::filesystem::path(name).relative_path();
+}
+
+// C++17 cannot convert between the file and system clocks. The offset is measured once, so that
+// an unchanged file keeps reporting the same time (the template cache compares these).
+std::chrono::system_clock::time_point ToSystemTime(std::filesystem::file_time_type time)
+{
+    using namespace std::chrono;
+    static const auto offset = duration_cast<seconds>(
+      system_clock::now().time_since_epoch() - duration_cast<system_clock::duration>(std::filesystem::file_time_type::clock::now().time_since_epoch()));
+    return system_clock::time_point(duration_cast<system_clock::duration>(time.time_since_epoch()) + offset);
+}
+} // namespace
 
 struct FileContentConverter
 {
@@ -106,9 +124,7 @@ RealFileSystem::RealFileSystem(std::string rootFolder)
 
 std::string RealFileSystem::GetFullFilePath(const std::string& name) const
 {
-    boost::filesystem::path root(m_rootFolder);
-    root /= name;
-    return root.string();
+    return JoinPath(m_rootFolder, name).string();
 }
 
 CharFileStreamPtr RealFileSystem::OpenStream(const std::string& name) const
@@ -134,12 +150,7 @@ WCharFileStreamPtr RealFileSystem::OpenWStream(const std::string& name) const
 }
 nonstd::optional<std::chrono::system_clock::time_point> RealFileSystem::GetLastModificationDate(const std::string& name) const
 {
-    boost::filesystem::path root(m_rootFolder);
-    root /= name;
-
-    auto modify_time = boost::filesystem::last_write_time(root);
-
-    return std::chrono::system_clock::from_time_t(modify_time);
+    return ToSystemTime(std::filesystem::last_write_time(JoinPath(m_rootFolder, name)));
 }
 CharFileStreamPtr RealFileSystem::OpenByteStream(const std::string& name) const
 {

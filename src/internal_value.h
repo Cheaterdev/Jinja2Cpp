@@ -4,9 +4,6 @@
 #include <jinja2cpp/value.h>
 //#include <jinja2cpp/value_ptr.h>
 
-#include <boost/iterator/iterator_facade.hpp>
-#include <boost/variant/recursive_wrapper.hpp>
-#include <boost/unordered_map.hpp>
 
 #include <fmt/core.h>
 
@@ -21,6 +18,8 @@
 #include <nonstd/variant.hpp>
 
 #include <functional>
+#include <iterator>
+#include <memory>
 
 namespace jinja2
 {
@@ -52,42 +51,41 @@ private:
     T* m_ptr;
 };
 
-template<typename T, size_t SizeHint = 48>
+// Holds a T on the heap, so that T may still be incomplete where InternalValueData is declared.
+// Copies are deep; a moved-from wrapper is empty and may only be assigned to or destroyed.
+template<typename T>
 class RecursiveWrapper
 {
 public:
     RecursiveWrapper() = default;
 
     RecursiveWrapper(const T& value)
-        : m_data(value)
+        : m_data(std::make_unique<T>(value))
     {}
 
     RecursiveWrapper(T&& value)
-        : m_data(std::move(value))
+        : m_data(std::make_unique<T>(std::move(value)))
     {}
 
-    const T& GetValue() const {return m_data.get();}
-    T& GetValue() {return m_data.get();}
+    RecursiveWrapper(const RecursiveWrapper& other)
+        : m_data(other.m_data ? std::make_unique<T>(*other.m_data) : nullptr)
+    {}
+
+    RecursiveWrapper(RecursiveWrapper&&) noexcept = default;
+
+    RecursiveWrapper& operator=(const RecursiveWrapper& other)
+    {
+        *this = RecursiveWrapper(other);
+        return *this;
+    }
+
+    RecursiveWrapper& operator=(RecursiveWrapper&&) noexcept = default;
+
+    const T& GetValue() const {return *m_data;}
+    T& GetValue() {return *m_data;}
 
 private:
-    boost::recursive_wrapper<T> m_data;
-
-#if 0
-    enum class State
-    {
-        Undefined,
-        Inplace,
-        Ptr
-    };
-
-    State m_state;
-
-    union
-    {
-        uint64_t dummy;
-        nonstd::value_ptr<T> ptr;
-    } m_data;
-#endif
+    std::unique_ptr<T> m_data;
 };
 
 template<typename T>
@@ -427,12 +425,14 @@ inline bool operator!=(const InternalValue& lhs, const InternalValue& rhs)
 }
 
 class ListAdapter::Iterator
-        : public boost::iterator_facade<
-            Iterator,
-            const InternalValue,
-            boost::forward_traversal_tag>
 {
 public:
+    using iterator_category = std::forward_iterator_tag;
+    using value_type = InternalValue;
+    using difference_type = std::ptrdiff_t;
+    using pointer = const InternalValue*;
+    using reference = const InternalValue&;
+
     Iterator() = default;
 
     explicit Iterator(ListAccessorEnumeratorPtr&& iter)
@@ -441,9 +441,26 @@ public:
         , m_currentVal(m_isFinished ? InternalValue() : m_iterator->GetCurrent())
     {}
 
-private:
-    friend class boost::iterator_core_access;
+    reference operator*() const { return m_currentVal; }
+    pointer operator->() const { return &m_currentVal; }
 
+    Iterator& operator++()
+    {
+        increment();
+        return *this;
+    }
+
+    Iterator operator++(int)
+    {
+        auto prev = *this;
+        increment();
+        return prev;
+    }
+
+    bool operator==(const Iterator& other) const { return equal(other); }
+    bool operator!=(const Iterator& other) const { return !equal(other); }
+
+private:
     void increment()
     {
         m_isFinished = !m_iterator->MoveNext();
@@ -464,11 +481,6 @@ private:
         //return lhs == rhs;
         return this->m_iterator->GetCurrent() == other.m_iterator->GetCurrent() && this->m_currentIndex == other.m_currentIndex;
         ///return *(this->m_iterator) == *(other.m_iterator) && this->m_currentIndex == other.m_currentIndex;
-    }
-
-    const InternalValue& dereference() const
-    {
-        return m_currentVal;
     }
 
     ListAccessorEnumeratorPtr m_iterator;

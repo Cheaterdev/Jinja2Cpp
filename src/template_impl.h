@@ -9,11 +9,10 @@
 #include "template_parser.h"
 #include "value_visitors.h"
 
-#include <boost/optional.hpp>
-#include <boost/predef/other/endian.h>
 #include <nonstd/expected.hpp>
 #include <rapidjson/error/en.h>
 
+#include <optional>
 #include <string>
 
 namespace jinja2
@@ -29,7 +28,7 @@ struct RapidJsonEncodingType<1>
     using type = rapidjson::UTF8<char>;
 };
 
-#ifdef BOOST_ENDIAN_BIG_BYTE
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 template<>
 struct RapidJsonEncodingType<2>
 {
@@ -216,7 +215,7 @@ public:
     auto GetRenderer() const {return m_renderer;}
     auto GetTemplateName() const {};
 
-    boost::optional<ErrorInfoTpl<CharT>> Load(std::basic_string<CharT> tpl, std::string tplName)
+    std::optional<ErrorInfoTpl<CharT>> Load(std::basic_string<CharT> tpl, std::string tplName)
     {
         m_template = std::move(tpl);
         m_templateName = tplName.empty() ? std::string("noname.j2tpl") : std::move(tplName);
@@ -228,12 +227,12 @@ public:
 
         m_renderer = *parseResult;
         m_metadataInfo = parser.GetMetadataInfo();
-        return boost::optional<ErrorInfoTpl<CharT>>();
+        return std::optional<ErrorInfoTpl<CharT>>();
     }
 
-    boost::optional<ErrorInfoTpl<CharT>> Render(std::basic_string<CharT>& os, const ValuesMap& params)
+    std::optional<ErrorInfoTpl<CharT>> Render(std::basic_string<CharT>& os, const ValuesMap& params)
     {
-        boost::optional<ErrorInfoTpl<CharT>> normalResult;
+        std::optional<ErrorInfoTpl<CharT>> normalResult;
 
         if (!m_renderer)
         {
@@ -259,7 +258,7 @@ public:
                     if (!newParam)
                         intParams[ip.first] = ValueRef(static_cast<const Value&>(*valRef));
                     else
-                        intParams[ip.first] = newParam.get();
+                        intParams[ip.first] = *newParam;
                 }
             };
 

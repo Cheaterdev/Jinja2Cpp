@@ -240,11 +240,11 @@ std::string AsString(const InternalValue& val)
     return Apply<StringGetter>(val);
 }
 
-struct ListConverter : public visitors::BaseVisitor<boost::optional<ListAdapter>>
+struct ListConverter : public visitors::BaseVisitor<std::optional<ListAdapter>>
 {
     using BaseVisitor::operator();
 
-    using result_t = boost::optional<ListAdapter>;
+    using result_t = std::optional<ListAdapter>;
 
     bool strictConvertion;
 
@@ -290,7 +290,7 @@ ListAdapter ConvertToList(const InternalValue& val, bool& isConverted, bool stri
         return ListAdapter();
     }
     isConverted = true;
-    return result.get();
+    return *result;
 }
 
 ListAdapter ConvertToList(const InternalValue& val, InternalValue subscipt, bool& isConverted, bool strictConversion)
@@ -304,9 +304,9 @@ ListAdapter ConvertToList(const InternalValue& val, InternalValue subscipt, bool
     isConverted = true;
 
     if (IsEmpty(subscipt))
-        return std::move(result.get());
+        return std::move(*result);
 
-    return result.get().ToSubscriptedList(subscipt, false);
+    return result->ToSubscriptedList(subscipt, false);
 }
 
 template<typename T>
@@ -439,7 +439,7 @@ public:
             return nonstd::optional<InternalValue>();
 
         auto val = indexer->GetItemByIndex(idx);
-        return visit(visitors::InputValueConvertor(true, false), std::move(val.data())).get();
+        return visit(visitors::InputValueConvertor(true, false), std::move(val.data())).value();
     }
     bool ShouldExtendLifetime() const override { return m_values.ShouldExtendLifetime(); }
     ListAccessorEnumeratorPtr CreateListAccessorEnumerator() const override
@@ -473,7 +473,7 @@ public:
     nonstd::optional<InternalValue> GetItem(int64_t idx) const override
     {
         const auto& val = m_values.Get()[static_cast<size_t>(idx)];
-        return visit(visitors::InputValueConvertor(false, true), val.data()).get();
+        return visit(visitors::InputValueConvertor(false, true), val.data()).value();
     }
     bool ShouldExtendLifetime() const override { return m_values.ShouldExtendLifetime(); }
     GenericList CreateGenericList() const override
@@ -758,7 +758,7 @@ InternalValue Value2IntValue(const Value& val)
 {
     auto result = nonstd::visit(visitors::InputValueConvertor(false, true), val.data());
     if (result)
-        return result.get();
+        return *result;
 
     return InternalValue(ValueRef(val));
 }
@@ -767,7 +767,7 @@ InternalValue Value2IntValue(Value&& val)
 {
     auto result = nonstd::visit(visitors::InputValueConvertor(true, false), val.data());
     if (result)
-        return result.get();
+        return *result;
 
     return InternalValue(ValueRef(val));
 }

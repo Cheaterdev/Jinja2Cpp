@@ -6,8 +6,6 @@
 #include "testers.h"
 #include "value_visitors.h"
 
-#include <boost/algorithm/string/join.hpp>
-#include <boost/container/small_vector.hpp>
 
 #include <cmath>
 #include <stack>
@@ -413,8 +411,8 @@ Result ParseCallParamsImpl(const T& args, const P& params, bool& isSucceeded)
         const ArgumentInfo* info = nullptr;
     };
 
-    boost::container::small_vector<ArgInfo, 8> argsInfo(args.size());
-    boost::container::small_vector<ParamState, 8> posParamsInfo(params.posParams.size());
+    std::vector<ArgInfo> argsInfo(args.size());
+    std::vector<ParamState> posParamsInfo(params.posParams.size());
 
     isSucceeded = true;
 

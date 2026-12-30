@@ -76,13 +76,6 @@ bool Comparator::Test(const InternalValue& baseVal, RenderContext& context)
     return ConvertToBool(cmpRes);
 }
 
-#if 0
-bool Defined::Test(const InternalValue& baseVal, RenderContext& /*context*/)
-{
-    return boost::get<EmptyValue>(&baseVal) == nullptr;
-}
-#endif
-
 StartsWith::StartsWith(TesterParams params)
 {
     bool parsed = true;

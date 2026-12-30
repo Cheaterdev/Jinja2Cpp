@@ -11,7 +11,7 @@
 #include "template_parser.h"
 #include "value_visitors.h"
 
-#include <boost/algorithm/string/classification.hpp>
+#include "string_algorithms.h"
 #include <jinja2cpp/error_info.h>
 #include <jinja2cpp/template_env.h>
 #include <nonstd/expected.hpp>
@@ -21,15 +21,6 @@
 #include <string>
 #include <vector>
 
-#ifdef JINJA2CPP_USE_REGEX_BOOST
-#include <boost/regex.hpp>
-template <typename CharType>
-using BasicRegex = boost::basic_regex<CharType>;
-using Regex = boost::regex;
-using WideRegex = boost::wregex;
-template <typename CharIterator>
-using RegexIterator = boost::regex_iterator<CharIterator>;
-#else
 #include <regex>
 template <typename CharType>
 using BasicRegex = std::basic_regex<CharType>;
@@ -37,7 +28,6 @@ using Regex = std::regex;
 using WideRegex = std::wregex;
 template <typename CharIterator>
 using RegexIterator = std::regex_iterator<CharIterator>;
-#endif
 
 namespace jinja2
 {
@@ -660,7 +650,7 @@ private:
                     if (range.size() == 0)
                         break;
                     auto metadata = nonstd::basic_string_view<CharT>(m_template->data() + range.startOffset, range.size());
-                    if (!boost::algorithm::all(metadata, boost::algorithm::is_space()))
+                    if (!std::all_of(metadata.begin(), metadata.end(), strings::IsSpace()))
                         m_metadata = metadata;
                     break;
                 }
